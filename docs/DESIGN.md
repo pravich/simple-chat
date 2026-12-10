@@ -185,7 +185,7 @@ token counts and cost always come from the API's own usage numbers.
 
 ## 12. Tests
 
-`python -m unittest discover -s tests -t .` - 86 tests, offline, no key. The fake opener
+`python -m unittest discover -s tests -t .` - 87 tests, offline, no key. The fake opener
 injected into `transport.chat()` exercises the streaming delta loop, the retry path, and
 the error text without a network call. Covered: the `.env` parser, precedence, the
 "provider cannot be used" message, key lookup by alternative variable names, forced

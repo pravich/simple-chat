@@ -135,7 +135,9 @@ def handle_utility_flags(args, env) -> int | None:
         return check_env()
     if args.list_models is not None:
         try:
-            config = config_mod.resolve(args, env)
+            # No model required: this action exists to help choose one, so demanding a
+            # model here would be circular.
+            config = config_mod.resolve(args, env, require_model=False)
             ids = transport.list_models(config, keyword=args.list_models or None)
         except (config_mod.ConfigError, transport.TransportError) as exc:
             print(str(exc), file=sys.stderr)

@@ -160,8 +160,14 @@ def _as_float(value, name: str) -> float | None:
         raise ConfigError(f"{name} must be a number, got {value!r}")
 
 
-def resolve(args, env: Env | None = None, root: pathlib.Path | None = None) -> Config:
-    """Turn parsed flags plus the environment into a ready Config."""
+def resolve(args, env: Env | None = None, root: pathlib.Path | None = None,
+            require_model: bool = True) -> Config:
+    """Turn parsed flags plus the environment into a ready Config.
+
+    require_model is False for actions that only need a key and a URL - above all
+    --list-models, which exists to help choose a model. Requiring a model there would make
+    the advice "run --list-models to find one" a dead end.
+    """
     env = env if env is not None else load_env()
     root = root or project_root()
 
@@ -197,7 +203,7 @@ def resolve(args, env: Env | None = None, root: pathlib.Path | None = None) -> C
             key_source, key = "not required", None
 
     model = (getattr(args, "model", None) or env.get(ENV_MODEL) or provider.default_model)
-    if not model:
+    if not model and require_model:
         raise ConfigError(
             f"no model selected for provider '{provider.name}'.\n"
             f"  Put this in .env (copy .env.example to .env first):\n"

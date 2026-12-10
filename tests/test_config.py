@@ -180,6 +180,15 @@ class ResolveTest(unittest.TestCase):
         self.assertIn("--list-models", message)
         self.assertIn("No default is shipped on purpose", message)
 
+    def test_listing_models_does_not_require_a_model(self):
+        # The error tells the user to run --list-models; that must not need a model itself.
+        config = cfg.resolve(make_args(provider="openrouter"),
+                             cfg.Env({"OPENROUTER_API_KEY": "k"}), root=self.dir,
+                             require_model=False)
+        self.assertEqual(config.model, "")
+        self.assertTrue(config.models_url.endswith("/models"))
+        self.assertEqual(config.key, "k")
+
     # ---------------------------------------------------------------- url / limits
     def test_base_url_falls_back_to_the_provider(self):
         config = self.resolve({"OPENROUTER_API_KEY": "k", "SIMPLE_CHAT_MODEL": "m"})
