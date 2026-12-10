@@ -109,7 +109,7 @@ class ResolveTest(unittest.TestCase):
             self.assertIn(name, str(caught.exception))
 
     def test_provider_falls_back_to_openrouter(self):
-        config = self.resolve({"OPENROUTER_API_KEY": "k"})
+        config = self.resolve({"OPENROUTER_API_KEY": "k", "SIMPLE_CHAT_MODEL": "m"})
         self.assertEqual(config.provider.name, "openrouter")
 
     # ---------------------------------------------------------------- key
@@ -134,7 +134,8 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(config.key_source, "GOOGLE_API_KEY")
 
     def test_key_flag_beats_every_variable(self):
-        config = self.resolve({"OPENROUTER_API_KEY": "from-file"}, key="from-flag")
+        config = self.resolve({"OPENROUTER_API_KEY": "from-file", "SIMPLE_CHAT_MODEL": "m"},
+                              key="from-flag")
         self.assertEqual(config.key, "from-flag")
         self.assertEqual(config.key_source, "--key")
 
@@ -159,22 +160,35 @@ class ResolveTest(unittest.TestCase):
                               model="from-flag")
         self.assertEqual(config.model, "from-flag")
 
-    def test_registry_default_is_used_when_the_file_is_empty(self):
-        config = self.resolve({"SIMPLE_CHAT_PROVIDER": "openrouter",
-                               "OPENROUTER_API_KEY": "k",
-                               "SIMPLE_CHAT_MODEL": ""})
-        self.assertEqual(config.model, providers.get("openrouter").default_model)
-        self.assertTrue(config.model)
+    def test_no_provider_ships_a_model_default(self):
+        # A shipped default would silently choose a model the owner never picked.
+        for provider in providers.PROVIDERS:
+            self.assertEqual(provider.default_model, "",
+                             f"{provider.name} ships a default model; none should exist")
+
+    def test_an_empty_model_in_the_file_still_asks_rather_than_defaulting(self):
+        with self.assertRaises(cfg.ConfigError) as caught:
+            self.resolve({"SIMPLE_CHAT_PROVIDER": "openrouter",
+                          "OPENROUTER_API_KEY": "k", "SIMPLE_CHAT_MODEL": ""})
+        self.assertIn("no model selected", str(caught.exception))
+
+    def test_the_no_model_error_explains_the_missing_default(self):
+        with self.assertRaises(cfg.ConfigError) as caught:
+            self.resolve({"SIMPLE_CHAT_PROVIDER": "ollama"})
+        message = str(caught.exception)
+        self.assertIn("SIMPLE_CHAT_MODEL", message)
+        self.assertIn("--list-models", message)
+        self.assertIn("No default is shipped on purpose", message)
 
     # ---------------------------------------------------------------- url / limits
     def test_base_url_falls_back_to_the_provider(self):
-        config = self.resolve({"OPENROUTER_API_KEY": "k"})
+        config = self.resolve({"OPENROUTER_API_KEY": "k", "SIMPLE_CHAT_MODEL": "m"})
         self.assertEqual(config.base_url, providers.get("openrouter").base_url)
         self.assertTrue(config.chat_url.endswith("/chat/completions"))
         self.assertTrue(config.models_url.endswith("/models"))
 
     def test_base_url_override_is_honoured(self):
-        config = self.resolve({"OPENROUTER_API_KEY": "k"},
+        config = self.resolve({"OPENROUTER_API_KEY": "k", "SIMPLE_CHAT_MODEL": "m"},
                               base_url="http://localhost:1234/v1/")
         self.assertEqual(config.chat_url, "http://localhost:1234/v1/chat/completions")
 
@@ -235,6 +249,15 @@ class ReportingTest(unittest.TestCase):
         self.assertEqual(rows["openai"][1], "no key")
         self.assertEqual(rows["ollama"][1], "ready")
         self.assertIn("OPENAI_API_KEY", rows["openai"][2])
+
+    def test_report_shows_the_configured_model(self):
+        rows = {row[0]: row for row in
+                cfg.provider_report(cfg.Env({"SIMPLE_CHAT_MODEL": "my-model"}))}
+        self.assertEqual(rows["openai"][4], "my-model")
+
+    def test_report_reminds_that_a_model_must_be_chosen(self):
+        rows = {row[0]: row for row in cfg.provider_report(cfg.Env({}))}
+        self.assertIn("SIMPLE_CHAT_MODEL", rows["openai"][4])
 
     def test_env_ignored_is_unknown_outside_a_repository(self):
         state, detail = cfg.env_ignored(pathlib.Path(tempfile.mkdtemp()))

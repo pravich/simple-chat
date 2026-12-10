@@ -200,9 +200,13 @@ def resolve(args, env: Env | None = None, root: pathlib.Path | None = None) -> C
     if not model:
         raise ConfigError(
             f"no model selected for provider '{provider.name}'.\n"
-            f"  Set {ENV_MODEL} in .env (or pass --model <id>).\n"
+            f"  Put this in .env (copy .env.example to .env first):\n"
+            f"      {ENV_MODEL}=<the model id you want>\n"
+            f"  Or name one for a single run:  --model <id>\n"
             f"  Run with --list-models to see what your key can reach.\n"
-            f"  Run with --providers to see which providers you have a key for."
+            f"  No default is shipped on purpose: a model name that has not been checked\n"
+            f"  against your own key may no longer exist, and picking one silently would\n"
+            f"  hide the decision from you."
         )
 
     timeout_raw, timeout_name = _from(args, env, "timeout", ENV_TIMEOUT)
@@ -255,8 +259,14 @@ def usable(env: Env | None = None) -> list:
 
 
 def provider_report(env: Env | None = None) -> list:
-    """Rows for --providers: (name, key state, variable found or expected, note)."""
+    """Rows for --providers: (name, key state, variable found or expected, note, model).
+
+    The model column shows what a run would actually use - the configured model when one
+    is set, otherwise the registry default, otherwise an explicit reminder that a model
+    still has to be chosen.
+    """
     env = env if env is not None else load_env()
+    configured = env.get(ENV_MODEL) or ""
     rows = []
     for p in providers.PROVIDERS:
         found = env.find(p.key_env)
@@ -266,7 +276,8 @@ def provider_report(env: Env | None = None) -> list:
             state, source = "ready", found[0]
         else:
             state, source = "no key", " or ".join(p.key_env)
-        rows.append((p.name, state, source, p.note, p.default_model or "-"))
+        model = configured or p.default_model or f"(set {ENV_MODEL})"
+        rows.append((p.name, state, source, p.note, model))
     return rows
 
 

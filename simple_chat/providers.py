@@ -14,8 +14,9 @@ key_env             Environment variable names accepted for the key, in priority
                     one name (Google ships both GEMINI_API_KEY and GOOGLE_API_KEY).
 key_required        False for a local endpoint that needs no credential (Ollama).
 default_model       Used only when neither --model nor SIMPLE_CHAT_MODEL is set.
-                    Left empty where a default cannot be verified, so the tool asks
-                    instead of guessing a model name that may no longer exist.
+                    Empty for every provider: a model name that has not been verified
+                    against the user's own key may no longer exist, and silently choosing
+                    one hides the choice from them. The tool asks instead.
 extra_headers       Headers only this provider wants.
 extra_body          Body fields only this provider accepts. Sending another provider's
                     extra fields is the classic way to turn 200s into 400s.
@@ -58,8 +59,9 @@ PROVIDERS: tuple[Provider, ...] = (
         name="openrouter",
         base_url="https://openrouter.ai/api/v1",
         key_env=("OPENROUTER_API_KEY",),
-        # Verified working on 2026-12-10 against a live key.
-        default_model="cognitivecomputations/dolphin-mistral-24b-venice-edition",
+        # Deliberately no default model. Picking one silently would hide a real choice from
+        # the user, and a name that is not verified against their own key may not exist.
+        default_model="",
         extra_headers=_hdr(**{"HTTP-Referer": "https://github.com/pravich/simple-chat",
                               "X-Title": "simple-chat"}),
         # Ask OpenRouter not to retain the prompt for training. This field is

@@ -40,6 +40,7 @@ that keeps the program small.
 | 6 | git keeps the `sessions/` directory but not the files inside it; session format is JSON. |
 | 7 | The package layout (`simple_chat/` with `main.py` as the entry point). |
 | 8 | No pull request: the owner tests the branch and asks for the merge when satisfied. |
+| 9 | **No default model for any provider.** The tool stops and prints the variable to set instead of quietly using one. This supersedes the earlier choice of falling back to a verified default for OpenRouter. |
 
 ## 4. Layout
 
@@ -93,7 +94,7 @@ A `.env` holding a real key must never be committed, and the failure is silent. 
 | `base_url` | API root; `/chat/completions` is appended. |
 | `key_env` | Accepted variable names, in priority order. The first set one wins. |
 | `key_required` | False for a local server (Ollama). |
-| `default_model` | Used only when neither `--model` nor `SIMPLE_CHAT_MODEL` is set. Empty where a default could not be verified, so the tool asks rather than guessing a name that may not exist. |
+| `default_model` | An extension point, empty for every provider: a name that has not been verified against the owner's key may not exist, so the tool asks instead of guessing. |
 | `extra_headers` | Headers only this provider wants. |
 | `extra_body` | Body fields only this provider accepts. |
 | `privacy_body` | Body fields that ask the provider not to retain the prompt. Applied unless `--allow-logging`. |
@@ -119,17 +120,18 @@ breaks if the difference is ignored.
 ## 8. Model selection without hardcoding
 
 ```
---model          >  SIMPLE_CHAT_MODEL  >  provider.default_model  >  a clear error
+--model  >  SIMPLE_CHAT_MODEL  >  provider.default_model  >  a clear error
 ```
 
-No model is baked into the code path: the registry default is a fallback, the file and the
-flag both override it, and when nothing resolves the program names the variable to set
-rather than inventing a model.
+No model is baked into the code path, and **no default is shipped for any provider** - the
+`default_model` field is the extension point and is empty everywhere. `--model` and the
+file both override it, and when nothing resolves the program stops and prints the exact
+variable to set, plus `--list-models` to discover names.
 
-Defaults are only shipped where they were verified. On this machine OpenRouter's default
-was exercised against a live key; the other entries are deliberately empty, because a
-model name that cannot be verified may no longer exist, and a wrong default surfaces as a
-confusing 404.
+Why no default: a model id the key cannot reach, or one that has been retired, surfaces as
+a confusing 404 - and quietly choosing a model on the owner's behalf hides a real decision.
+The error message states this, so the requirement reads as a deliberate design choice
+rather than a missing feature.
 
 ## 9. Sessions
 
@@ -183,7 +185,7 @@ token counts and cost always come from the API's own usage numbers.
 
 ## 12. Tests
 
-`python -m unittest discover -s tests -t .` - 82 tests, offline, no key. The fake opener
+`python -m unittest discover -s tests -t .` - 86 tests, offline, no key. The fake opener
 injected into `transport.chat()` exercises the streaming delta loop, the retry path, and
 the error text without a network call. Covered: the `.env` parser, precedence, the
 "provider cannot be used" message, key lookup by alternative variable names, forced

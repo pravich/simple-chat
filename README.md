@@ -12,7 +12,7 @@ No dependencies beyond the Python standard library. Python 3.9+.
 git clone git@github.com:pravich/simple-chat.git
 cd simple-chat
 
-cp .env.example .env          # then open .env and set ONE provider key
+cp .env.example .env          # then set ONE provider key and the model you want
 python main.py --providers    # see which providers are usable right now
 python main.py --check-env    # confirm .env is kept out of git
 
@@ -32,7 +32,7 @@ can override a checked-out file without editing it.
 
 | Provider | Key variable | Notes |
 |---|---|---|
-| `openrouter` | `OPENROUTER_API_KEY` | Routers to many models, including uncensored ones. Ships a working default model. Prompt retention is denied by default. |
+| `openrouter` | `OPENROUTER_API_KEY` | Routers to many models, including uncensored ones. Prompt retention is denied by default. |
 | `openai` | `OPENAI_API_KEY` | Set the model in `.env` or with `--model`. |
 | `anthropic` | `ANTHROPIC_API_KEY` | `max_tokens` is sent automatically (the API requires it). |
 | `gemini` | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | Either variable name works. |
@@ -40,7 +40,7 @@ can override a checked-out file without editing it.
 | `ollama` | *(none)* | A local server. Needs no key. |
 
 ```bash
-python main.py --provider gemini --model gemini-2.5-flash "hi"
+python main.py --provider gemini --model <model-id> "hi"
 python main.py --providers
 python main.py --list-models anthropic        # what your key can reach
 ```
@@ -106,6 +106,10 @@ Everything lives in `.env` (`SIMPLE_CHAT_PROVIDER`, `SIMPLE_CHAT_MODEL`,
 
 Precedence, highest first: command-line flag → real environment variable → `.env` → the
 provider's default in the registry.
+
+`SIMPLE_CHAT_MODEL` is **required**. No model is shipped as a default: a name that has not
+been checked against your own key may no longer exist, and quietly choosing one would hide
+the decision from you. The tool stops and says which variable to set instead.
 
 ## Tests
 

@@ -88,7 +88,7 @@ def banner(config, session, resumed: int, path: pathlib.Path, warnings: list) ->
 
 def provider_table(env) -> None:
     rows = config_mod.provider_report(env)
-    print(f"{'provider':14s} {'key':8s} {'variable':28s} model")
+    print(f"{'provider':14s} {'key':8s} {'variable':28s} model to use")
     print("-" * 84)
     for name, state, source, _note, default in rows:
         mark = "ready" if state == "ready" else "no key"
