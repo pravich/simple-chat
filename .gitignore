@@ -1,0 +1,22 @@
+# Local configuration. Never commit a real key.
+.env
+.env.local
+.env.*.local
+
+# Conversations stay on the machine. The directory itself is kept in git (with a
+# .gitkeep inside), but nothing written into it is tracked.
+sessions/*
+!sessions/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Editors and OS noise
+.vscode/
+.idea/
+.DS_Store
